@@ -63,7 +63,7 @@ main{grid-row:2;overflow-y:auto;min-width:0}
 .icon-btn{width:40px;height:40px;border:1px solid var(--primary);border-radius:4px;background:var(--surface);color:var(--primary);display:grid;place-items:center}
 .lost-card{border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:440px;flex:0 1 480px}
 .lost-card .h{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:500;margin-bottom:10px}
-.lost-card .h a{color:var(--primary);font-size:12px;font-weight:500;text-decoration:none;display:flex;align-items:center;gap:4px}
+.lost-card .h button{border:0;background:none;padding:0;color:var(--primary);font-size:12px;font-weight:500;display:flex;align-items:center;gap:4px}
 .quad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .mini{background:var(--tile);border-radius:4px;padding:8px 10px}
 .mini small{display:block;color:var(--ink-2);font-size:12px}
@@ -124,6 +124,21 @@ tr.is-lost td{background:#fffafa}
 .modal-h{display:flex;justify-content:space-between;align-items:center;padding:18px 16px;border-bottom:1px solid var(--line);font-size:17px;font-weight:600}
 .modal-h button{border:0;background:none;padding:4px;color:var(--ink)}
 .modal-b{padding:20px}
+.modal.wide{width:720px;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);display:flex;flex-direction:column}
+.modal.wide .modal-b{overflow-y:auto;min-height:0}
+.lost-scan{border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;gap:12px;flex-wrap:wrap}
+.lost-scan .select select{width:250px}
+.lost-scan .scan-input{flex:1 1 180px}
+.lost-msg{font-size:13px;margin-top:8px}
+.lost-msg.ok{color:var(--ok)} .lost-msg.err{color:var(--danger)}
+.lost-sec h3{margin:20px 0 12px;font-size:14px;font-weight:600}
+.lost-sec .tbl{overflow-x:auto}
+.lost-sec table{min-width:520px}
+.lost-sec th{border-right:0}
+.lost-sec td{border-right:0;border-top:0;border-bottom:1px solid var(--line)}
+.nodata{padding:28px 0;text-align:center;color:var(--ink-3);font-size:13px;border-bottom:1px solid var(--line)}
+.nodata svg{display:block;margin:0 auto 6px}
+.lost-sec .foot{padding:12px 0 0;justify-content:flex-end;gap:16px}
 .expect{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:20px;font-size:15px}
 .expect strong{font-size:18px}
 .field label{display:block;font-weight:600;font-size:13px;margin-bottom:8px}
@@ -258,7 +273,7 @@ function renderNav(){
 }
 
 function lostCard(c){
-  return `<div class="lost-card"><div class="h">Lost in field<a href="#" onclick="return false">View shipments <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg></a></div>
+  return `<div class="lost-card"><div class="h">Lost in field<button type="button" id="view-lost">View shipments <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg></button></div>
     <div class="quad">${KINDS.map(m => `<div class="mini"><small>${MODES[m].lost}</small><strong class="${c[m].lost?"red":""}">${c[m].lost}</strong></div>`).join("")}</div></div>`;
 }
 
@@ -332,7 +347,7 @@ function renderMain(){
           `<td>${r.attempts}</td><td>${r.pod}</td><td>${esc(r.reason)}</td>${mode==="undel"?`<td>${r.ndr}</td>`:""}`;
         let act;
         if (lost) act = `<span class="muted">Marked lost</span>`;
-        else if (S.confirming === r.awb) act = `<div class="confirm">Mark lost? This can't be undone. <button class="act yes" data-yes="${r.awb}" type="button">Mark Lost</button><button class="act no" data-no="1" type="button">Cancel</button></div>`;
+        else if (S.confirming === r.awb) act = `<div class="confirm">Mark this shipment lost? <button class="act yes" data-yes="${r.awb}" type="button">Mark Lost</button><button class="act no" data-no="1" type="button">Cancel</button></div>`;
         else act = `<button class="act lost" data-lost="${r.awb}" type="button">Mark Lost</button>`;
         return `<tr class="${lost?"is-lost":""}"><td><a data-fill="${r.awb}" title="Fill the scan box">${r.awb}</a>${lost?'<span class="chip">Lost</span>':""}</td>${mid}<td>${act}</td></tr>`;
       }).join("")}
@@ -357,7 +372,7 @@ function doScan(val){
   if (!hit){ S.msg = {type:"err", text:`${awb} isn't on ${fe.name}'s DRS. Check the waybill and scan again.`}; return render(); }
   if (hit.kind !== S.mode){ S.msg = {type:"err", text:`${awb} is a ${MODES[hit.kind].lost} shipment. Switch the scan type to "${MODES[hit.kind].label}".`}; return render(); }
   if (hit.r.status === "scanned"){ S.msg = {type:"err", text:`${awb} is already inscanned.`}; return render(); }
-  if (hit.r.status === "lost"){ S.msg = {type:"err", text:`${awb} is marked lost on this trip and can't be inscanned here.`}; return render(); }
+  if (hit.r.status === "lost"){ S.msg = {type:"err", text:`${awb} is marked lost. Inscan it from View shipments in the Lost in field card.`}; return render(); }
   hit.r.status = "scanned"; S.msg = {type:"ok", text:`${awb} inscanned.`};
   render(); maybeAutoOpen();
   const inp = $("#scan-input"); if (inp) inp.focus();
@@ -392,6 +407,48 @@ function cashCheck(){
     else { hint.className = "hint ok"; hint.textContent = "Matches the expected cash."; hint.hidden = false; }
   }
   $("#verify").disabled = !ok;
+}
+
+// Lost in field pop-up: one section per scan type. Scanning a lost shipment here inscans it.
+const LOST_SECTIONS = {
+  undel: {title:"UNDELIVERED WAYBILLS", col:"Undelivered/ Reason", val:r => esc(r.reason)},
+  rvp:   {title:"RVP Shipments", col:"Packet ID", val:r => r.packet},
+  fwd:   {title:"Forward Pickup Shipments", col:"Picked at", val:r => r.at},
+  rto:   {title:"RTO UNDELIVERED WAYBILLS", col:"Undelivered/ Reason", val:r => esc(r.reason)}
+};
+const EMPTY = '<svg width="56" height="36" viewBox="0 0 56 36" fill="none" aria-hidden="true"><ellipse cx="28" cy="31" rx="27" ry="4" fill="#f2f5fa"/><path d="M12 16 18 4h20l6 12v14H12z" fill="#fff" stroke="#c3c9d4"/><path d="M12 16h10c0 8 12 8 12 0h10v14H12z" fill="#eef1f6" stroke="#c3c9d4"/></svg>';
+function openLost(msg){
+  const fe = S.fes[S.fe], c = counts(fe);
+  $("#modal-root").innerHTML = `<div class="scrim" id="scrim"><div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="lost-title">
+    <div class="modal-h"><span id="lost-title">Lost in Field ( ${c.lost} )</span><button type="button" class="m-x" aria-label="Close">${X}</button></div>
+    <div class="modal-b">
+      <form class="lost-scan" id="lost-form" autocomplete="off">
+        <div class="select"><select id="lost-mode" aria-label="Scan type">
+          ${KINDS.map(k => `<option value="${k}"${S.lostMode===k?" selected":""}>${MODES[k].label}</option>`).join("")}
+        </select>${chev}</div>
+        <input class="scan-input" id="lost-input" placeholder="Scan Waybill or Packet ID" aria-label="Lost waybill or packet ID">
+        <button class="btn btn-primary" type="submit"><svg width="18" height="14" viewBox="0 0 18 14" fill="currentColor"><rect x="0" width="1.5" height="14"/><rect x="3" width="1" height="14"/><rect x="5.5" width="2" height="14"/><rect x="9" width="1" height="14"/><rect x="11.5" width="1.5" height="14"/><rect x="14.5" width="1" height="14"/><rect x="16.5" width="1.5" height="14"/></svg>Scan</button>
+      </form>
+      ${msg?`<div class="lost-msg ${msg.type}" role="status">${esc(msg.text)}</div>`:""}
+      ${KINDS.map(k => {
+        const sec = LOST_SECTIONS[k], rows = fe[k].filter(r => r.status === "lost");
+        return `<section class="lost-sec"><h3>${sec.title}</h3><div class="tbl"><table><thead><tr><th>Waybill Number</th><th>item Lost on</th><th>${sec.col}</th></tr></thead>
+          ${rows.length?`<tbody>${rows.map(r => `<tr><td>${r.awb}</td><td>${r.lostAt}</td><td>${sec.val(r)}</td></tr>`).join("")}</tbody>`:""}</table></div>
+          ${rows.length?"":`<div class="nodata">${EMPTY}No Data</div>`}
+          <div class="foot"><span>${rows.length?`1-${rows.length}`:"0-0"} Items / ${rows.length?"1 page":"0 pages"}</span><span class="pager">‹ <u>1</u> ›</span></div></section>`;
+      }).join("")}
+    </div>
+  </div></div>`;
+  $("#lost-input").focus();
+}
+function lostScan(val){
+  const fe = S.fes[S.fe], awb = val.trim();
+  if (!awb) return openLost({type:"err", text:"Scan or type a waybill or packet ID."});
+  const hit = findRow(fe, awb);
+  if (!hit || hit.r.status !== "lost") return openLost({type:"err", text:`${awb} isn't marked lost for ${fe.name}.`});
+  if (hit.kind !== S.lostMode) return openLost({type:"err", text:`${awb} is under ${MODES[hit.kind].lost}. Switch the scan type to "${MODES[hit.kind].label}".`});
+  hit.r.status = "scanned"; S.msg = null; render();
+  openLost({type:"ok", text:`${awb} inscanned and removed from Lost in field.`});
 }
 
 let timer;
@@ -437,10 +494,11 @@ document.addEventListener("click", e => {
   const fe = S.fe && S.fes[S.fe];
   if (t.dataset.lost){ S.confirming = t.dataset.lost; return render(); }
   if (t.dataset.no){ S.confirming = null; return render(); }
-  if (t.dataset.yes){ findRow(fe, t.dataset.yes).r.status = "lost"; S.confirming = null; S.msg = {type:"ok", text:`${t.dataset.yes} marked lost.`}; render(); return maybeAutoOpen(); }
+  if (t.dataset.yes){ Object.assign(findRow(fe, t.dataset.yes).r, {status:"lost", lostAt:new Date().toLocaleString("en-GB", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit", hour12:true})}); S.confirming = null; S.msg = {type:"ok", text:`${t.dataset.yes} marked lost.`}; render(); return maybeAutoOpen(); }
   if (t.id === "resync"){ S.msg = {type:"ok", text:"Data re-synced with the FE app."}; return render(); }
   if (t.id === "switch-mode"){ S.mode = t.dataset.to; S.msg = null; S.confirming = null; return render(); }
   if (t.id === "close-drs") return openCash();
+  if (t.id === "view-lost"){ S.lostMode = S.mode; return openLost(); }
   if (t.classList.contains("m-x")) return closeModal();
   if (t.id === "verify"){ S.cash = +$("#cod-in").value; return openOtp(); }
   if (t.id === "resend"){ startTimer(); toast(`OTP resent to ${fe.name}`); return; }
@@ -455,9 +513,13 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => {
   if (e.target.id === "fe-select"){ S.fe = e.target.value; S.mode = "undel"; S.msg = null; S.confirming = null; S.cash = null; render(); }
+  if (e.target.id === "lost-mode"){ S.lostMode = e.target.value; openLost(); }
   if (e.target.id === "mode-select"){ S.mode = e.target.value; S.msg = null; S.confirming = null; render(); const i = $("#scan-input"); if (i) i.focus(); }
 });
-document.addEventListener("submit", e => { if (e.target.id === "scan-form"){ e.preventDefault(); doScan($("#scan-input").value); } });
+document.addEventListener("submit", e => {
+  if (e.target.id === "scan-form"){ e.preventDefault(); doScan($("#scan-input").value); }
+  if (e.target.id === "lost-form"){ e.preventDefault(); lostScan($("#lost-input").value); }
+});
 document.addEventListener("input", e => {
   if (e.target.id === "cod-in") return cashCheck();
   if (!e.target.closest("#otp")) return;

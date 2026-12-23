@@ -23,7 +23,8 @@ Open `index.html` in a browser. It is one self-contained file and only loads the
 
 ## Product rules in the prototype
 
-- There is no Undo Lost. Mark Lost asks the captain to confirm first, because it can't be reversed on this page.
+- There is no Undo Lost. Mark Lost asks the captain to confirm first.
+- **View shipments** in the Lost in field card opens a pop-up with a section for each of the four types. Scanning a lost shipment there inscans it and removes it from the lost list.
 - Close DRS stays locked until every shipment in all four lists is inscanned or marked lost. The page also has a Close DRS button in case the modal is dismissed.
 - Scanning a waybill under the wrong scan type shows an error asking the user to switch the type.
 - COD collected can't be more than the expected cash. A shortfall is allowed and shown before the OTP step.
